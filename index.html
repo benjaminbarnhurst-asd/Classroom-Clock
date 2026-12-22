@@ -1,21 +1,34 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#101820">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color"
+          content="#101820">
+
     <title>Classroom Clock</title>
+
     <link rel="stylesheet" href="style.css">
+
 </head>
 
 <body>
 
     <main class="clock-container">
 
-        <!-- SIMULATION MODE BANNER -->
+        <!-- ========================================
+             SIMULATION MODE BANNER
+        ========================================= -->
 
-        <section id="preview-banner" class="preview-banner" hidden>
+        <section id="preview-banner"
+                 class="preview-banner"
+                 hidden>
 
             <div id="preview-banner-text">
                 SIMULATION MODE
@@ -39,44 +52,65 @@
 
         </section>
 
-        <!-- CURRENT TIME AND DATE -->
+        <!-- ========================================
+             CURRENT TIME AND DATE
+        ========================================= -->
 
         <section class="date-section">
 
-            <div id="current-time" class="current-time">
+            <div id="current-time"
+                 class="current-time">
                 --:--:--
             </div>
 
-            <div id="current-date" class="current-date">
+            <div id="current-date"
+                 class="current-date">
                 Loading...
+            </div>
+
+            <div id="schedule-status"
+                 class="schedule-status"
+                 hidden>
             </div>
 
         </section>
 
-        <!-- CLASS COUNTDOWN -->
+        <!-- ========================================
+             CLASS COUNTDOWN
+        ========================================= -->
 
         <section class="countdown-section">
 
-            <div id="class-name" class="class-name">
+            <div id="class-name"
+                 class="class-name">
                 CLASSROOM CLOCK
             </div>
 
-            <div id="countdown" class="countdown">
+            <div id="countdown"
+                 class="countdown">
                 --:--
             </div>
 
-            <div id="status-label" class="status-label">
+            <div id="status-label"
+                 class="status-label">
                 TIME REMAINING
             </div>
 
         </section>
 
-        <!-- PROGRESS BAR -->
+        <!-- ========================================
+             PROGRESS BAR
+        ========================================= -->
 
-        <section class="progress-section">
+        <section id="progress-section"
+                 class="progress-section">
 
             <div class="progress-track">
-                <div id="progress-bar" class="progress-bar"></div>
+
+                <div id="progress-bar"
+                     class="progress-bar">
+                </div>
+
             </div>
 
             <div class="class-times">
@@ -93,9 +127,12 @@
 
         </section>
 
-        <!-- NEXT PERIOD -->
+        <!-- ========================================
+             NEXT PERIOD OR SCHOOL DAY
+        ========================================= -->
 
-        <section class="next-section">
+        <section id="next-section"
+                 class="next-section">
 
             <span class="next-label">
                 NEXT
@@ -107,29 +144,112 @@
 
         </section>
 
-        <!-- DAY AND LUNCH CONTROLS -->
+        <!-- ========================================
+             AUTOMATIC AND MANUAL CONTROLS
+        ========================================= -->
 
         <section class="controls">
 
-            <button id="a-day-button">
-                A DAY
-            </button>
+            <!-- DAY SELECTION -->
 
-            <button id="b-day-button">
-                B DAY
-            </button>
+            <div class="control-group">
 
-            <button id="first-lunch-button">
-                1ST LUNCH
-            </button>
+                <div class="control-label">
+                    DAY SELECTION
+                </div>
 
-            <button id="second-lunch-button">
-                2ND LUNCH
-            </button>
+                <div class="control-buttons">
+
+                    <button id="auto-day-button">
+                        AUTO
+                    </button>
+
+                    <button id="a-day-button">
+                        A DAY
+                    </button>
+
+                    <button id="b-day-button">
+                        B DAY
+                    </button>
+
+                    <button id="ab-day-button">
+                        A/B DAY
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- LUNCH SELECTION -->
+
+            <div id="lunch-control-group"
+                 class="control-group">
+
+                <div id="lunch-control-label"
+                     class="control-label">
+                    LUNCH ASSIGNMENT
+                </div>
+
+                <div class="control-buttons">
+
+                    <button id="first-lunch-button">
+                        1ST LUNCH
+                    </button>
+
+                    <button id="second-lunch-button">
+                        2ND LUNCH
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- BELL SCHEDULE OVERRIDE -->
+
+            <div id="schedule-control-group"
+                 class="control-group">
+
+                <label for="schedule-select"
+                       class="control-label">
+                    BELL SCHEDULE
+                </label>
+
+                <select id="schedule-select"
+                        class="schedule-select">
+
+                    <option value="auto">
+                        Automatic Schedule
+                    </option>
+
+                    <option value="normal">
+                        Regular Schedule
+                    </option>
+
+                    <option value="wednesday">
+                        Wednesday Schedule
+                    </option>
+
+                    <option value="minimum">
+                        Minimal Day
+                    </option>
+
+                    <option value="combined">
+                        Combined A/B Day
+                    </option>
+
+                    <option value="none">
+                        No School
+                    </option>
+
+                </select>
+
+            </div>
 
         </section>
 
-        <!-- OPEN SIMULATION MODE -->
+        <!-- ========================================
+             OPEN SIMULATION MODE
+        ========================================= -->
 
         <section class="preview-controls">
 
@@ -141,7 +261,9 @@
 
     </main>
 
-    <!-- SIMULATION SETTINGS POP-UP -->
+    <!-- ========================================
+         SIMULATION SETTINGS POP-UP
+    ========================================= -->
 
     <div id="preview-panel"
          role="dialog"
@@ -154,24 +276,29 @@
         </h3>
 
         <p class="preview-description">
-            Select a date and time to simulate the classroom clock.
+            Select a date and time to simulate
+            the classroom clock.
         </p>
 
         <div class="preview-fields">
 
             <label>
+
                 Simulated Date
 
                 <input type="date"
                        id="preview-date">
+
             </label>
 
             <label>
+
                 Simulated Time
 
                 <input type="time"
                        id="preview-time"
                        step="1">
+
             </label>
 
         </div>
@@ -190,7 +317,12 @@
 
     </div>
 
+    <!-- ========================================
+         LOAD CLOCK ENGINE
+    ========================================= -->
+
     <script type="module" src="app.js"></script>
 
 </body>
+
 </html>
