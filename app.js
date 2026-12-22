@@ -1,7 +1,12 @@
+import { getSchedule } from "./schedule.js";
 
-import { schedules } from "./schedule.js";
+let selectedDay =
+    localStorage.getItem("selectedDay") || "A";
 
-let selectedDay = "A";
+const lunchPreferences = {
+    A: localStorage.getItem("lunchA") || "first",
+    B: localStorage.getItem("lunchB") || "first"
+};
 
 const elements = {
     time: document.getElementById("current-time"),
@@ -14,7 +19,9 @@ const elements = {
     end: document.getElementById("end-time"),
     next: document.getElementById("next-event"),
     aButton: document.getElementById("a-day-button"),
-    bButton: document.getElementById("b-day-button")
+    bButton: document.getElementById("b-day-button"),
+    firstLunch: document.getElementById("first-lunch-button"),
+    secondLunch: document.getElementById("second-lunch-button")
 };
 
 function toDate(time, baseDate) {
@@ -45,6 +52,7 @@ function formatCountdown(milliseconds) {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+
 function updateDayButtons() {
     elements.aButton.classList.toggle(
         "active",
@@ -55,7 +63,23 @@ function updateDayButtons() {
         "active",
         selectedDay === "B"
     );
+
+    elements.firstLunch.classList.toggle(
+        "active",
+        lunchPreferences[selectedDay] === "first"
+    );
+
+    elements.secondLunch.classList.toggle(
+        "active",
+        lunchPreferences[selectedDay] === "second"
+    );
+
+    localStorage.setItem(
+        "selectedDay",
+        selectedDay
+    );
 }
+
 
 function updateClock() {
     const now = new Date();
@@ -73,7 +97,11 @@ function updateClock() {
     elements.date.textContent =
         `${weekday}  •  ${selectedDay} DAY`;
 
-    const periods = schedules[selectedDay];
+    const periods = getSchedule(
+        selectedDay,
+        lunchPreferences[selectedDay],
+        now
+    );
 
     const currentPeriod = periods.find(period => {
         const start = toDate(period.start, now);
@@ -156,7 +184,35 @@ elements.bButton.addEventListener("click", () => {
     updateClock();
 });
 
+
+elements.firstLunch.addEventListener("click", () => {
+
+    lunchPreferences[selectedDay] = "first";
+
+    localStorage.setItem(
+        `lunch${selectedDay}`,
+        "first"
+    );
+
+    updateDayButtons();
+    updateClock();
+});
+
+elements.secondLunch.addEventListener("click", () => {
+
+    lunchPreferences[selectedDay] = "second";
+
+    localStorage.setItem(
+        `lunch${selectedDay}`,
+        "second"
+    );
+
+    updateDayButtons();
+    updateClock();
+});
+
 updateDayButtons();
 updateClock();
 
 setInterval(updateClock, 250);
+
