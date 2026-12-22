@@ -1,0 +1,50 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101820">
+    <title>Classroom Clock</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="clock-container">
+
+        <section class="date-section">
+            <div id="current-time" class="current-time">--:--:--</div>
+            <div id="current-date" class="current-date">Loading...</div>
+        </section>
+
+        <section class="countdown-section">
+            <div id="class-name" class="class-name">CLASSROOM CLOCK</div>
+            <div id="countdown" class="countdown">--:--</div>
+            <div id="status-label" class="status-label">TIME REMAINING</div>
+        </section>
+
+        <section class="progress-section">
+            <div class="progress-track">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+
+            <div class="class-times">
+                <span id="start-time">Started --:--</span>
+                <span id="end-time">Ends --:--</span>
+            </div>
+        </section>
+
+        <section class="next-section">
+            <span class="next-label">NEXT</span>
+            <span id="next-event">Loading...</span>
+        </section>
+
+        <section class="controls">
+            <button id="a-day-button">A DAY</button>
+            <button id="b-day-button">B DAY</button>
+        </section>
+
+    </main>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
