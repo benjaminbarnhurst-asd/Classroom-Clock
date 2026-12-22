@@ -8,45 +8,189 @@
     <title>Classroom Clock</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
     <main class="clock-container">
 
-        <section class="date-section">
-            <div id="current-time" class="current-time">--:--:--</div>
-            <div id="current-date" class="current-date">Loading...</div>
+        <!-- SIMULATION MODE BANNER -->
+
+        <section id="preview-banner" class="preview-banner" hidden>
+
+            <div id="preview-banner-text">
+                SIMULATION MODE
+            </div>
+
+            <div class="simulation-controls">
+
+                <button id="pause-resume-preview">
+                    PAUSE
+                </button>
+
+                <button id="adjust-preview">
+                    ADJUST TIME
+                </button>
+
+                <button id="exit-preview">
+                    RETURN TO LIVE CLOCK
+                </button>
+
+            </div>
+
         </section>
+
+        <!-- CURRENT TIME AND DATE -->
+
+        <section class="date-section">
+
+            <div id="current-time" class="current-time">
+                --:--:--
+            </div>
+
+            <div id="current-date" class="current-date">
+                Loading...
+            </div>
+
+        </section>
+
+        <!-- CLASS COUNTDOWN -->
 
         <section class="countdown-section">
-            <div id="class-name" class="class-name">CLASSROOM CLOCK</div>
-            <div id="countdown" class="countdown">--:--</div>
-            <div id="status-label" class="status-label">TIME REMAINING</div>
+
+            <div id="class-name" class="class-name">
+                CLASSROOM CLOCK
+            </div>
+
+            <div id="countdown" class="countdown">
+                --:--
+            </div>
+
+            <div id="status-label" class="status-label">
+                TIME REMAINING
+            </div>
+
         </section>
 
+        <!-- PROGRESS BAR -->
+
         <section class="progress-section">
+
             <div class="progress-track">
                 <div id="progress-bar" class="progress-bar"></div>
             </div>
 
             <div class="class-times">
-                <span id="start-time">Started --:--</span>
-                <span id="end-time">Ends --:--</span>
+
+                <span id="start-time">
+                    Started --:--
+                </span>
+
+                <span id="end-time">
+                    Ends --:--
+                </span>
+
             </div>
+
         </section>
+
+        <!-- NEXT PERIOD -->
 
         <section class="next-section">
-            <span class="next-label">NEXT</span>
-            <span id="next-event">Loading...</span>
+
+            <span class="next-label">
+                NEXT
+            </span>
+
+            <span id="next-event">
+                Loading...
+            </span>
+
         </section>
 
+        <!-- DAY AND LUNCH CONTROLS -->
+
         <section class="controls">
-                <button id="a-day-button">A DAY</button>
-                <button id="b-day-button">B DAY</button>
-                <button id="first-lunch-button">1ST LUNCH</button>
-                <button id="second-lunch-button">2ND LUNCH</button>
+
+            <button id="a-day-button">
+                A DAY
+            </button>
+
+            <button id="b-day-button">
+                B DAY
+            </button>
+
+            <button id="first-lunch-button">
+                1ST LUNCH
+            </button>
+
+            <button id="second-lunch-button">
+                2ND LUNCH
+            </button>
+
+        </section>
+
+        <!-- OPEN SIMULATION MODE -->
+
+        <section class="preview-controls">
+
+            <button id="preview-toggle">
+                OPEN SIMULATION MODE
+            </button>
+
         </section>
 
     </main>
 
+    <!-- SIMULATION SETTINGS POP-UP -->
+
+    <div id="preview-panel"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="preview-title"
+         hidden>
+
+        <h3 id="preview-title">
+            Simulation Mode
+        </h3>
+
+        <p class="preview-description">
+            Select a date and time to simulate the classroom clock.
+        </p>
+
+        <div class="preview-fields">
+
+            <label>
+                Simulated Date
+
+                <input type="date"
+                       id="preview-date">
+            </label>
+
+            <label>
+                Simulated Time
+
+                <input type="time"
+                       id="preview-time"
+                       step="1">
+            </label>
+
+        </div>
+
+        <div class="preview-buttons">
+
+            <button id="cancel-preview">
+                CANCEL
+            </button>
+
+            <button id="apply-preview">
+                START SIMULATION
+            </button>
+
+        </div>
+
+    </div>
+
     <script type="module" src="app.js"></script>
+
 </body>
 </html>
