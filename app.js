@@ -1242,8 +1242,18 @@ function applyPreview() {
         return;
     }
 
-    const simulatedDate =
-        new Date(`${date}T${time}`);
+    const dateParts = date.split("-").map(Number);
+    const timeParts = time.split(":").map(Number);
+
+    const simulatedDate = new Date(
+        dateParts[0],
+        dateParts[1] - 1,
+        dateParts[2],
+        timeParts[0],
+        timeParts[1],
+        timeParts[2] || 0,
+        0
+);
 
     if (Number.isNaN(simulatedDate.getTime())) {
 

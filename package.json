@@ -1,0 +1,30 @@
+{
+  "name": "classroom-clock",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "esbuild app.js --bundle --target=esnext --format=iife --outfile=clock.modern.js && babel clock.modern.js --out-file clock.bundle.js",
+    "watch": "nodemon --watch app.js --watch calendar.js --watch schedule.js --exec \"npm run build\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benjaminbarnhurst-asd/Classroom-Clock.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/benjaminbarnhurst-asd/Classroom-Clock/issues"
+  },
+  "homepage": "https://github.com/benjaminbarnhurst-asd/Classroom-Clock#readme",
+  "devDependencies": {
+    "@babel/cli": "^8.1.8",
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "esbuild": "^0.28.2",
+    "nodemon": "^3.1.14"
+  }
+}
