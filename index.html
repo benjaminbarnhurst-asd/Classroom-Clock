@@ -375,6 +375,34 @@
                     </div>
                     <p id="fullscreen-note" class="settings-note" hidden></p>
                 </section>
+
+                <section class="settings-section">
+                    <h3>Software &amp; Updates</h3>
+
+                    <p class="settings-note">
+                        Installed build: <strong id="installed-build">157</strong>
+                    </p>
+
+                    <p class="settings-note">
+                        Offline storage: <span id="offline-status">Checking...</span>
+                    </p>
+
+                    <p class="settings-note">
+                        Connection: <span id="connection-status">Checking...</span>
+                    </p>
+
+                    <div class="maintenance-buttons">
+                        <button id="check-updates" type="button">
+                            Check for Updates
+                        </button>
+                    </div>
+
+                    <p id="update-status" class="settings-note" role="status">
+                        Connect to Wi-Fi or your phone's hotspot to check for software and calendar updates.
+                    </p>
+                </section>
+
+
                 <p id="settings-error" role="alert" class="settings-error" hidden></p>
                 <footer class="modal-footer">
                     <button id="cancel-settings" type="button">Cancel</button>
@@ -444,6 +472,7 @@
 
     
 <script src="clock.bundle.js?v=154"></script>
+<script src="updates.js?v=157"></script>
 
 <!-- OFFLINE SUPPORT: MODERN DEVICES -->
 <script>

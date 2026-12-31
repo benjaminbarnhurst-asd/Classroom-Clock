@@ -1,6 +1,6 @@
 
 CACHE MANIFEST
-# Classroom Clock - Build 155 legacy test
+# Classroom Clock - Build 157
 
 CACHE:
 ./
@@ -9,6 +9,7 @@ CACHE:
 ./legacy.css?v=152
 ./clock.bundle.js?v=154
 ./manifest.webmanifest?v=152
+./updates.js?v=157
 
 NETWORK:
 *

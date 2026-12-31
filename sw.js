@@ -1,13 +1,14 @@
 
-const CACHE_NAME = "classroom-clock-155";
+const CACHE_NAME = "classroom-clock-157";
 
 const FILES_TO_CACHE = [
-    "./",
+     "./",
     "./index.html",
     "./style.css?v=152",
     "./legacy.css?v=152",
     "./clock.bundle.js?v=154",
-    "./manifest.webmanifest?v=152"
+    "./manifest.webmanifest?v=152",
+    "./updates.js?v=157"
 ];
 
 // Download files for offline operation.
@@ -55,4 +56,10 @@ self.addEventListener("fetch", event => {
             });
         })
     );
+});
+// Activate an update when requested.
+self.addEventListener("message", event => {
+    if (event.data && event.data.type === "SKIP_WAITING") {
+        event.waitUntil(self.skipWaiting());
+    }
 });
