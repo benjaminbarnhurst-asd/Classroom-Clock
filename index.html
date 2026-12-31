@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="style.css?v=152">
     <link rel="stylesheet" href="legacy.css?v=152">
 
+    <script src="diagnostics.js?v=158"></script>
 </head>
 
 <body>
@@ -380,7 +381,7 @@
                     <h3>Software &amp; Updates</h3>
 
                     <p class="settings-note">
-                        Installed build: <strong id="installed-build">157</strong>
+                        Installed build: <strong id="installed-build">158</strong>
                     </p>
 
                     <p class="settings-note">
@@ -399,6 +400,25 @@
 
                     <p id="update-status" class="settings-note" role="status">
                         Connect to Wi-Fi or your phone's hotspot to check for software and calendar updates.
+                    </p>
+                </section>
+
+
+                <section class="settings-section">
+                    <h3>Offline Diagnostics</h3>
+
+                    <pre id="diagnostic-output"
+                         style="white-space: pre-wrap;
+                                word-wrap: break-word;
+                                font-size: 12px;
+                                line-height: 1.5;
+                                max-height: 240px;
+                                overflow: auto;
+                                border: 1px solid #888;
+                                padding: 10px;">Waiting for diagnostics...</pre>
+
+                    <p class="settings-note">
+                        Temporary diagnostic panel for offline troubleshooting.
                     </p>
                 </section>
 
@@ -470,9 +490,9 @@
          LOAD CLOCK ENGINE
     ========================================= -->
 
-    
+
 <script src="clock.bundle.js?v=154"></script>
-<script src="updates.js?v=157"></script>
+<script src="updates.js?v=158"></script>
 
 <!-- OFFLINE SUPPORT: MODERN DEVICES -->
 <script>
