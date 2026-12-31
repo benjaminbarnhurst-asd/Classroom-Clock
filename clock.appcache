@@ -1,0 +1,14 @@
+
+CACHE MANIFEST
+# Classroom Clock - Build 155 legacy test
+
+CACHE:
+./
+./index.html
+./style.css?v=152
+./legacy.css?v=152
+./clock.bundle.js?v=154
+./manifest.webmanifest?v=152
+
+NETWORK:
+*
