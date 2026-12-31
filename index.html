@@ -442,7 +442,24 @@
          LOAD CLOCK ENGINE
     ========================================= -->
 
-    <script src="clock.bundle.js?v=154"></script>
+    
+<script src="clock.bundle.js?v=154"></script>
+
+<!-- OFFLINE SUPPORT: MODERN DEVICES -->
+<script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+            navigator.serviceWorker.register("./sw.js")
+                .then(function (registration) {
+                    console.log("Offline service worker registered.");
+                })
+                .catch(function (error) {
+                    console.warn("Offline registration failed:", error);
+                });
+        });
+    }
+</script>
+
 
 </body>
 
