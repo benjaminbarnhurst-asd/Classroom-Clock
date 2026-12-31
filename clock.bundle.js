@@ -416,7 +416,9 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           timerSize: 100,
           layout: "stacked",
           dateFormat: "short",
+          clockStyle: "compact",
           seconds: true,
+          meridiem: true,
           className: true,
           progress: true,
           times: true,
@@ -439,10 +441,11 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         ["bg", "clockColor", "timerColor", "alertFirstColor", "alertSecondColor"].forEach(key => {
           if (isHexColor(raw[key])) display[key] = raw[key].toLowerCase();
         });
-        ["seconds", "className", "progress", "times", "next", "maximize", "alerts"].forEach(key => {
+        ["seconds", "meridiem", "className", "progress", "times", "next", "maximize", "alerts"].forEach(key => {
           if (typeof raw[key] === "boolean") display[key] = raw[key];
         });
         if (["stacked", "auto", "wide"].indexOf(raw.layout) !== -1) display.layout = raw.layout;
+        if (["compact", "uniform"].indexOf(raw.clockStyle) !== -1) display.clockStyle = raw.clockStyle;
         if (["short", "numeric", "off"].indexOf(raw.dateFormat) !== -1) display.dateFormat = raw.dateFormat;
         if (typeof raw.clockSize === "number" && isFinite(raw.clockSize)) display.clockSize = Math.min(200, Math.max(50, Math.round(raw.clockSize / 5) * 5));
         if (typeof raw.timerSize === "number" && isFinite(raw.timerSize)) display.timerSize = Math.min(200, Math.max(50, Math.round(raw.timerSize / 5) * 5));
@@ -569,6 +572,31 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           hour: "numeric",
           minute: "2-digit"
         });
+      }
+      function clockParts(date) {
+        const hours = date.getHours();
+        return {
+          main: (hours % 12 || 12) + ":" + String(date.getMinutes()).padStart(2, "0"),
+          seconds: ":" + String(date.getSeconds()).padStart(2, "0"),
+          meridiem: hours >= 12 ? "PM" : "AM"
+        };
+      }
+      function renderClockDigits(container, prefix, date, display) {
+        const parts = clockParts(date);
+        byId(prefix + "-main-digits").textContent = parts.main;
+        const seconds = byId(prefix + "-seconds");
+        const meridiem = byId(prefix + "-meridiem");
+        seconds.textContent = display.clockStyle === "compact" ? parts.seconds.replace(/^:/, "") : parts.seconds;
+        meridiem.textContent = parts.meridiem;
+        seconds.hidden = !display.seconds;
+        meridiem.hidden = !display.meridiem;
+        byId(prefix + "-details").hidden = !display.seconds && !display.meridiem;
+        if (display.clockStyle === "compact") {
+          container.classList.add("compact-clock");
+        } else {
+          container.classList.remove("compact-clock");
+        }
+        container.setAttribute("aria-label", parts.main + (display.seconds ? parts.seconds : "") + " " + parts.meridiem);
       }
       function formatCountdown(milliseconds) {
         const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1e3));
@@ -735,7 +763,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       }
       function displayNoSchool(now, schoolDay) {
         const calendarUnavailable = schoolDay.isSchoolDay === null || schoolDay.name === "Outside Loaded School Calendar";
-        elements.className.textContent = calendarUnavailable ? "SCHEDULE NOT AVAILABLE" : "NO SCHOOL";
+        elements.className.textContent = calendarUnavailable ? "SCHEDULE NOT AVAILABLE" : "";
         elements.countdown.classList.add("no-school");
         elements.countdown.textContent = schoolDay.name.toUpperCase();
         elements.progressSection.hidden = true;
@@ -801,12 +829,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         const now = getCurrentTime();
         const schoolDay = getActiveSchoolDay(now);
         const display = getSettings().display;
-        const timeOptions = {
-          hour: "numeric",
-          minute: "2-digit"
-        };
-        if (display.seconds) timeOptions.second = "2-digit";
-        elements.time.textContent = now.toLocaleTimeString("en-US", timeOptions);
+        renderClockDigits(elements.time, "clock", now, display);
         const weekday = now.toLocaleDateString("en-US", {
           weekday: "long"
         }).toUpperCase();
@@ -906,12 +929,24 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         } catch (error) {}
         return fallback;
       }
+      function clockWidthFactor(element, mainDigits, display) {
+        const mainText = mainDigits.replace(/\d/g, "8");
+        if (display.clockStyle === "compact") {
+          const mainFactor = fontWidthFactor(element, mainText, mainText.length * 0.59);
+          const secondsFactor = display.seconds ? fontWidthFactor(element, ":88", 1.5) : 0;
+          const meridiemFactor = display.meridiem ? fontWidthFactor(element, "PM", 1.6) : 0;
+          const detailFactor = Math.max(secondsFactor, meridiemFactor);
+          return mainFactor + (detailFactor ? 0.12 + 0.36 * detailFactor : 0);
+        }
+        const clockText = mainText + (display.seconds ? ":88" : "") + (display.meridiem ? " PM" : "");
+        return fontWidthFactor(element, clockText, clockText.length * 0.62);
+      }
       function fitClock(display) {
         const width = Math.max(240, window.innerWidth || document.documentElement.clientWidth);
         const height = Math.max(180, window.innerHeight || document.documentElement.clientHeight);
         const wide = useWideLayout(display, width, height);
         const noSchool = elements.countdown.classList.contains("no-school");
-        const key = [width, height, JSON.stringify(display), wide, previewActive, elements.className.textContent, elements.date.textContent, elements.status.textContent, elements.next.textContent, elements.scheduleStatus.textContent, noSchool ? elements.countdown.textContent : elements.countdown.textContent.length, elements.time.textContent.length, elements.progressSection.hidden].join("|");
+        const key = [width, height, JSON.stringify(display), wide, previewActive, elements.className.textContent, elements.date.textContent, elements.status.textContent, elements.next.textContent, elements.scheduleStatus.textContent, noSchool ? elements.countdown.textContent : elements.countdown.textContent.length, byId("clock-main-digits").textContent.length, elements.progressSection.hidden].join("|");
         if (key === lastFitKey) return;
         lastFitKey = key;
         document.body.style.height = height + "px";
@@ -924,9 +959,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         const availableWidth = wide ? safeWidth / 2 - 28 : safeWidth;
         const clockWidth = Math.max(40, (elements.time.clientWidth || availableWidth) - 4);
         const timerWidth = Math.max(40, (elements.countdown.clientWidth || availableWidth) - 4);
-        const clockText = display.seconds ? "88:88:88 PM" : "88:88 PM";
         const timerText = noSchool ? elements.countdown.textContent.split(/\s+/).sort((a, b) => b.length - a.length)[0] : elements.countdown.textContent.replace(/\d/g, "8");
-        const clockFactor = fontWidthFactor(elements.time, clockText, display.seconds ? 6.5 : 4.9);
+        const clockFactor = clockWidthFactor(elements.time, byId("clock-main-digits").textContent, display);
         const timerFactor = fontWidthFactor(elements.countdown, timerText, Math.max(1.8, timerText.length * 0.67));
         const maxClock = Math.max(20, Math.floor(clockWidth / clockFactor));
         const maxTimer = Math.max(22, Math.floor(Math.min(timerWidth / timerFactor, noSchool ? height * 0.15 : height)));
@@ -1164,7 +1198,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       }
       var displayColorFields = [["bg", "display-bg"], ["clockColor", "display-clock-color"], ["timerColor", "display-timer-color"]];
       var alertColorFields = [["alertFirstColor", "display-alert-first-color"], ["alertSecondColor", "display-alert-second-color"]];
-      var displayChecks = [["seconds", "display-seconds"], ["className", "display-class"], ["progress", "display-progress"], ["times", "display-times"], ["next", "display-next"], ["maximize", "display-maximize"], ["alerts", "display-alerts"]];
+      var displayChecks = [["seconds", "display-seconds"], ["meridiem", "display-meridiem"], ["className", "display-class"], ["progress", "display-progress"], ["times", "display-times"], ["next", "display-next"], ["maximize", "display-maximize"], ["alerts", "display-alerts"]];
       function matchingTheme(d) {
         return Object.keys(DISPLAY_THEMES).find(key => {
           const theme = DISPLAY_THEMES[key];
@@ -1182,6 +1216,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           byId(field[1]).checked = d[field[0]];
         });
         byId("display-layout").value = d.layout;
+        byId("display-clock-style").value = d.clockStyle;
         byId("display-date-format").value = d.dateFormat;
         byId("display-clock-size").value = d.clockSize;
         byId("display-timer-size").value = d.timerSize;
@@ -1191,6 +1226,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       function readDraftDisplay() {
         const raw = {
           layout: byId("display-layout").value,
+          clockStyle: byId("display-clock-style").value,
           dateFormat: byId("display-date-format").value,
           clockSize: Number(byId("display-clock-size").value),
           timerSize: Number(byId("display-timer-size").value),
@@ -1215,15 +1251,23 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         byId("sample-time").style.color = d.clockColor;
         byId("sample-countdown").style.color = d.timerColor;
         byId("sample-bar").style.backgroundColor = d.timerColor;
-        byId("sample-time").textContent = d.seconds ? "10:45:32 AM" : "10:45 AM";
+        renderClockDigits(byId("sample-time"), "sample", new Date(2027, 0, 5, 10, 45, 32), d);
         byId("sample-date").textContent = formatDateLine(new Date(2027, 0, 5), "TUESDAY", "A DAY", d.dateFormat);
         byId("sample-class").hidden = !d.className;
         byId("sample-track").hidden = !d.progress;
         byId("sample-times").hidden = !d.times;
         byId("sample-next").hidden = !d.next;
         sampleFace.classList.toggle("sample-wide", useWideLayout(d, window.innerWidth, window.innerHeight));
-        byId("sample-time").style.fontSize = 1.05 * d.clockSize / 100 + "em";
-        byId("sample-countdown").style.fontSize = 2.1 * d.timerSize / 100 + "em";
+        const sampleTime = byId("sample-time");
+        const sampleCountdown = byId("sample-countdown");
+        let sampleBase = 24;
+        if (typeof window.getComputedStyle === "function") {
+          sampleBase = parseFloat(window.getComputedStyle(sample).fontSize) || sampleBase;
+        }
+        const sampleClockCap = sampleTime.clientWidth ? (sampleTime.clientWidth - 4) / clockWidthFactor(sampleTime, byId("sample-main-digits").textContent, d) : Infinity;
+        const sampleTimerCap = sampleCountdown.clientWidth ? (sampleCountdown.clientWidth - 4) / fontWidthFactor(sampleCountdown, "88:88", 3.35) : Infinity;
+        sampleTime.style.fontSize = Math.max(12, Math.min(sampleClockCap, 1.35 * sampleBase * d.clockSize / 100)) + "px";
+        sampleCountdown.style.fontSize = Math.max(12, Math.min(sampleTimerCap, 2.1 * sampleBase * d.timerSize / 100)) + "px";
         byId("display-clock-size-label").textContent = d.clockSize + "%";
         byId("display-timer-size-label").textContent = d.timerSize + "%";
         byId("alert-preview").style.backgroundColor = d.bg;

@@ -290,12 +290,18 @@ function renderClockDigits(container, prefix, date, display) {
     byId(prefix + "-main-digits").textContent = parts.main;
     const seconds = byId(prefix + "-seconds");
     const meridiem = byId(prefix + "-meridiem");
-    seconds.textContent = parts.seconds;
+    seconds.textContent = display.clockStyle === "compact"
+        ? parts.seconds.replace(/^:/, "")
+        : parts.seconds;
     meridiem.textContent = parts.meridiem;
     seconds.hidden = !display.seconds;
     meridiem.hidden = !display.meridiem;
     byId(prefix + "-details").hidden = !display.seconds && !display.meridiem;
-    container.classList.toggle("compact-clock", display.clockStyle === "compact");
+    if (display.clockStyle === "compact") {
+    container.classList.add("compact-clock");
+    } else {
+    container.classList.remove("compact-clock");
+    }
     container.setAttribute("aria-label", parts.main + (display.seconds ? parts.seconds : "") + " " + parts.meridiem);
 }
 
@@ -678,7 +684,7 @@ function displayNoSchool(now, schoolDay) {
     elements.className.textContent =
         calendarUnavailable
             ? "SCHEDULE NOT AVAILABLE"
-            : "NO SCHOOL";
+            : "";
 
     elements.countdown.classList.add("no-school");
 
