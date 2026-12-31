@@ -1,0 +1,9 @@
+{
+  "name": "Classroom Clock",
+  "short_name": "Classroom Clock",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820"
+}

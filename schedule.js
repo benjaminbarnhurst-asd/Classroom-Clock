@@ -195,7 +195,8 @@ export function getSchedule(
     day,
     lunch,
     date,
-    scheduleType = null
+    scheduleType = null,
+    names = classNames
 ) {
 
     /* DETERMINE SCHEDULE TYPE */
@@ -302,7 +303,7 @@ export function getSchedule(
             if (periodNumber) {
 
                 const className =
-                    classNames[periodNumber] || "";
+                    names[periodNumber] || "";
 
                 name = className
                     ? `${periodNumber} · ${className}`

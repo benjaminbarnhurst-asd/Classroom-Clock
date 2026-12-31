@@ -1,149 +1,30 @@
-
-/* ========================================
-   LEGACY IPAD COMPATIBILITY
-======================================== */
-
+/* Legacy Safari (iPad 4 / iOS 10) fallbacks.
+   The main stylesheet also provides a plain viewport-unit size before clamp(). */
 @supports not (font-size: clamp(1rem, 5vw, 5rem)) {
-
-    .clock-container {
-        padding: 12px;
-        box-sizing: border-box;
-        min-height: 0;
-        height: auto;
+    /* Do not override the pixel viewport height set by app.js. */
+    body { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+    .clock-container { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin: auto; padding: 42px 12px; height: auto; }
+    .current-time { font-size: 11vmin; line-height: 1.1; letter-spacing: 0; }
+    .current-date { font-size: 3vmin; margin-top: 6px; }
+    .class-name { font-size: 3.5vmin; }
+    .countdown { font-size: 21vmin; line-height: 1.05; letter-spacing: 0; }
+    .countdown.no-school { font-size: 8vmin; line-height: 1.2; letter-spacing: 0; }
+    .status-label { font-size: 2.5vmin; }
+    .date-section, .countdown-section { margin-bottom: 10px; }
+    .progress-section { margin: 12px 0; }
+    .preview-banner { padding: 7px; margin-bottom: 8px; }
+    .modal-overlay { -webkit-overflow-scrolling: touch; }
+    .modal-panel { -webkit-overflow-scrolling: touch; }
+    .class-field input, .setting-field select, .preview-fields input {
+        font-size: 16px;
     }
-
-    .current-time {
-        font-size: 12vmin;
-        line-height: 1.1;
-        letter-spacing: 0;
-        font-weight: 700;
-    }
-
-    .current-date {
-        font-size: 3vmin;
-        margin-top: 6px;
-    }
-
-    .class-name {
-        font-size: 4vmin;
-        margin-bottom: 5px;
-    }
-
-    .countdown {
-        font-size: 23vmin;
-        line-height: 1.05;
-        letter-spacing: 0;
-        font-weight: 700;
-    }
-
-    .countdown.no-school {
-        font-size: 10vmin;
-        line-height: 1.2;
-        letter-spacing: 0;
-    }
-
-    .status-label {
-        font-size: 2.5vmin;
-        margin-top: 5px;
-    }
-
-    .schedule-status {
-        font-size: 13px;
-        margin-top: 5px;
-    }
-
-    .date-section {
-        margin-bottom: 12px;
-    }
-
-    .countdown-section {
-        margin-bottom: 12px;
-    }
-
-    .progress-section {
-        margin-bottom: 10px;
-    }
-
-    .next-section {
-        margin-bottom: 10px;
-    }
-
-    .control-group {
-        margin: 3px 8px;
-    }
-
-    .control-buttons button {
-        margin: 2px;
-        padding: 8px 12px;
-    }
-
-    .schedule-select {
-        -webkit-appearance: none;
-        appearance: none;
-        background: #263744;
-        color: white;
-        border: 1px solid #526675;
-        border-radius: 6px;
-        padding: 8px;
-        font-size: 14px;
-    }
-
-    .preview-controls {
-        margin-top: 8px;
-    }
-
-    .preview-banner {
-        padding: 8px;
-        margin-bottom: 10px;
-    }
-
-    .simulation-controls button {
-        margin: 3px;
-        padding: 6px 10px;
-    }
-
-    .preview-fields label {
-        margin: 8px;
-    }
-
-    .preview-buttons button {
-        margin: 4px;
-    }
-
-    /* Allow scrolling if content exceeds screen */
-
-    html,
-    body {
-        height: auto;
-        min-height: 100%;
-        overflow-y: auto;
-    }
-
-    /* Landscape adjustments */
-
     @media (orientation: landscape) {
-
-        .current-time {
-            font-size: 10vh;
-        }
-
-        .countdown {
-            font-size: 20vh;
-        }
-
-        .countdown.no-school {
-            font-size: 9vh;
-        }
-
-        .class-name {
-            font-size: 3.5vh;
-        }
-
-        .date-section,
-        .countdown-section {
-            margin-bottom: 8px;
-        }
-
+        .current-time { font-size: 10vh; }
+        .countdown { font-size: 19vh; }
+        .countdown.no-school { font-size: 8vh; }
+        .class-name { font-size: 3.5vh; }
     }
-
+}
+@supports not (font-size: clamp(1rem, 5vw, 5rem)) {
+    .clock-container.maximize-display { padding: 36px 12px; }
 }

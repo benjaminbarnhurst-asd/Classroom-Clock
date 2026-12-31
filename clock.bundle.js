@@ -252,7 +252,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   });
 
   // schedule.js
-  function getSchedule(day, lunch, date, scheduleType = null) {
+  function getSchedule(day, lunch, date, scheduleType = null, names = classNames) {
     let type = scheduleType;
     if (!type) {
       if (day === "AB") {
@@ -288,7 +288,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       }
       let name = period;
       if (periodNumber) {
-        const className = classNames[periodNumber] || "";
+        const className = names[periodNumber] || "";
         name = className ? `${periodNumber} \xB7 ${className}` : periodNumber;
       }
       return {
@@ -299,7 +299,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       };
     });
   }
-  var classNames, bellSchedules, periodMaps;
+  var classNames, bellSchedules, scheduleNames, periodMaps;
   var init_schedule = __esm({
     "schedule.js"() {
       classNames = {
@@ -351,6 +351,14 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           second: [["A1", "08:15", "08:50"], ["A2", "08:55", "09:30"], ["A3", "09:35", "10:10"], ["A4", "10:15", "10:50"], ["B5", "10:55", "11:30"], ["LUNCH", "11:30", "12:00"], ["B6", "12:05", "12:35"], ["B7", "12:40", "13:10"], ["B8", "13:15", "13:45"]]
         }
       };
+      scheduleNames = {
+        normal: "Regular Schedule",
+        wednesday: "Wednesday Schedule",
+        minimum: "Minimal Day",
+        combined: "Combined A/B Day",
+        none: "No School",
+        unknown: "Schedule Not Available"
+      };
       periodMaps = {
         A: {
           P1: "A1",
@@ -373,10 +381,132 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     "app.js"() {
       init_calendar();
       init_schedule();
-      var lunchPreferences = {
-        A: localStorage.getItem("lunchA") || "first",
-        B: localStorage.getItem("lunchB") || "first"
+      var SETTINGS_KEY = "classroomClockSettings.v1";
+      var periodIds = Object.keys(classNames);
+      var DISPLAY_THEMES = {
+        classroom: {
+          bg: "#101820",
+          clockColor: "#ffffff",
+          timerColor: "#65d6a6"
+        },
+        midnight: {
+          bg: "#000000",
+          clockColor: "#ffffff",
+          timerColor: "#65d6a6"
+        },
+        red: {
+          bg: "#000000",
+          clockColor: "#ff5555",
+          timerColor: "#ff5555"
+        },
+        navy: {
+          bg: "#17283e",
+          clockColor: "#ffffff",
+          timerColor: "#ffd580"
+        },
+        light: {
+          bg: "#ffffff",
+          clockColor: "#111111",
+          timerColor: "#176b4d"
+        }
       };
+      function defaultDisplay() {
+        return Object.assign({}, DISPLAY_THEMES.classroom, {
+          clockSize: 100,
+          timerSize: 100,
+          layout: "stacked",
+          dateFormat: "short",
+          seconds: true,
+          className: true,
+          progress: true,
+          times: true,
+          next: true,
+          maximize: true,
+          alerts: true,
+          alertFirstMinutes: 15,
+          alertSecondMinutes: 10,
+          alertFirstColor: "#ffd740",
+          alertSecondColor: "#ff5252",
+          alertScope: "classes"
+        });
+      }
+      function isHexColor(value) {
+        return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+      }
+      function normalizeDisplay(raw) {
+        const display = defaultDisplay();
+        if (!raw || typeof raw !== "object") return display;
+        ["bg", "clockColor", "timerColor", "alertFirstColor", "alertSecondColor"].forEach(key => {
+          if (isHexColor(raw[key])) display[key] = raw[key].toLowerCase();
+        });
+        ["seconds", "className", "progress", "times", "next", "maximize", "alerts"].forEach(key => {
+          if (typeof raw[key] === "boolean") display[key] = raw[key];
+        });
+        if (["stacked", "auto", "wide"].indexOf(raw.layout) !== -1) display.layout = raw.layout;
+        if (["short", "numeric", "off"].indexOf(raw.dateFormat) !== -1) display.dateFormat = raw.dateFormat;
+        if (typeof raw.clockSize === "number" && isFinite(raw.clockSize)) display.clockSize = Math.min(200, Math.max(50, Math.round(raw.clockSize / 5) * 5));
+        if (typeof raw.timerSize === "number" && isFinite(raw.timerSize)) display.timerSize = Math.min(200, Math.max(50, Math.round(raw.timerSize / 5) * 5));
+        if (validWarningMinutes(raw.alertFirstMinutes) && validWarningMinutes(raw.alertSecondMinutes) && raw.alertFirstMinutes > raw.alertSecondMinutes) {
+          display.alertFirstMinutes = raw.alertFirstMinutes;
+          display.alertSecondMinutes = raw.alertSecondMinutes;
+        }
+        if (raw.alertScope === "all" || raw.alertScope === "classes") display.alertScope = raw.alertScope;
+        return display;
+      }
+      function validWarningMinutes(value) {
+        return typeof value === "number" && isFinite(value) && value >= 1 && value <= 180 && Math.floor(value) === value;
+      }
+      function defaultSettings() {
+        return {
+          classes: Object.assign({}, classNames),
+          lunch: {
+            A: "first",
+            B: "first"
+          },
+          display: defaultDisplay()
+        };
+      }
+      function validLunch(value) {
+        return value === "second" ? "second" : "first";
+      }
+      function readSettings() {
+        const settings = defaultSettings();
+        try {
+          settings.lunch.A = validLunch(localStorage.getItem("lunchA"));
+          settings.lunch.B = validLunch(localStorage.getItem("lunchB"));
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved) settings.display = normalizeDisplay(saved.display);
+            if (saved && saved.lunch) {
+              settings.lunch.A = validLunch(saved.lunch.A);
+              settings.lunch.B = validLunch(saved.lunch.B);
+            }
+            if (saved && saved.classes) {
+              periodIds.forEach(period => {
+                if (typeof saved.classes[period] === "string") {
+                  settings.classes[period] = saved.classes[period].slice(0, 60);
+                }
+              });
+            }
+          }
+        } catch (error) {}
+        return settings;
+      }
+      var liveSettings = readSettings();
+      var previewSettings = null;
+      function copySettings(settings) {
+        return {
+          classes: Object.assign({}, settings.classes),
+          lunch: Object.assign({}, settings.lunch),
+          display: Object.assign({}, settings.display)
+        };
+      }
+      function getSettings() {
+        return previewActive ? previewSettings : liveSettings;
+      }
+      var settingsDateKey = null;
+      var settingsDirty = false;
       function createOverride() {
         return {
           date: null,
@@ -387,7 +517,6 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       }
       var liveOverride = createOverride();
       var previewOverride = createOverride();
-      var previewLunchPreferences = null;
       var previewActive = false;
       var previewPlaying = false;
       var previewDateTime = null;
@@ -404,14 +533,19 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         start: document.getElementById("start-time"),
         end: document.getElementById("end-time"),
         next: document.getElementById("next-event"),
-        autoButton: document.getElementById("auto-day-button"),
-        aButton: document.getElementById("a-day-button"),
-        bButton: document.getElementById("b-day-button"),
-        abButton: document.getElementById("ab-day-button"),
-        firstLunch: document.getElementById("first-lunch-button"),
-        secondLunch: document.getElementById("second-lunch-button"),
-        lunchLabel: document.getElementById("lunch-control-label"),
+        settingsOpen: document.getElementById("open-settings"),
+        settingsOverlay: document.getElementById("settings-overlay"),
+        previewOverlay: document.getElementById("preview-overlay"),
+        clockDisplay: document.getElementById("clock-display"),
+        settingsForm: document.getElementById("settings-form"),
+        settingsMode: document.getElementById("settings-mode"),
+        settingsDate: document.getElementById("settings-date"),
+        settingsError: document.getElementById("settings-error"),
+        daySelect: document.getElementById("day-select"),
         scheduleSelect: document.getElementById("schedule-select"),
+        combinedLunch: document.getElementById("combined-lunch"),
+        combinedGroup: document.getElementById("combined-lunch-group"),
+        effectiveSchedule: document.getElementById("effective-schedule"),
         previewBanner: document.getElementById("preview-banner"),
         previewBannerText: document.getElementById("preview-banner-text"),
         previewToggle: document.getElementById("preview-toggle"),
@@ -480,9 +614,6 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         }
         return new Date(previewDateTime);
       }
-      function getLunchPreferences() {
-        return previewActive ? previewLunchPreferences : lunchPreferences;
-      }
       function getActiveOverride(now) {
         const dateKey = getDateKey(now);
         let override = previewActive ? previewOverride : liveOverride;
@@ -497,19 +628,9 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         }
         return override;
       }
-      function resetOverrides() {
-        const now = getCurrentTime();
-        const override = createOverride();
-        override.date = getDateKey(now);
-        if (previewActive) {
-          previewOverride = override;
-        } else {
-          liveOverride = override;
-        }
-      }
-      function getActiveSchoolDay(now) {
+      function getActiveSchoolDay(now, draftOverride, draftLunch) {
         const calendarDay = getSchoolDay(now);
-        const override = getActiveOverride(now);
+        const override = draftOverride || getActiveOverride(now);
         let day = calendarDay.day;
         let scheduleType = calendarDay.scheduleType;
         let name = calendarDay.name;
@@ -560,7 +681,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           }
         }
         provisional = scheduleType === "combined";
-        const preferences = getLunchPreferences();
+        const preferences = draftLunch || getSettings().lunch;
         let lunch = null;
         if (isSchoolDay === true) {
           if (scheduleType === "minimum") {
@@ -580,29 +701,6 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           manualOverride,
           lunch
         });
-      }
-      function updateControlButtons(now, schoolDay) {
-        const override = getActiveOverride(now);
-        elements.autoButton.classList.toggle("active", override.day === "auto" && override.schedule === "auto" && override.combinedLunch === null);
-        elements.aButton.classList.toggle("active", override.day === "A");
-        elements.bButton.classList.toggle("active", override.day === "B");
-        elements.abButton.classList.toggle("active", override.day === "AB");
-        elements.scheduleSelect.value = override.schedule;
-        elements.scheduleSelect.classList.toggle("override", override.schedule !== "auto");
-        elements.firstLunch.classList.toggle("active", schoolDay.lunch === "first");
-        elements.secondLunch.classList.toggle("active", schoolDay.lunch === "second");
-        const lunchDisabled = schoolDay.isSchoolDay !== true || schoolDay.scheduleType === "minimum";
-        elements.firstLunch.disabled = lunchDisabled;
-        elements.secondLunch.disabled = lunchDisabled;
-        if (schoolDay.scheduleType === "minimum") {
-          elements.lunchLabel.textContent = "SINGLE LUNCH";
-        } else if (schoolDay.day === "AB") {
-          elements.lunchLabel.textContent = "A/B LUNCH \u2014 TEMPORARY";
-        } else if (schoolDay.isSchoolDay !== true) {
-          elements.lunchLabel.textContent = "LUNCH ASSIGNMENT";
-        } else {
-          elements.lunchLabel.textContent = `${schoolDay.day} DAY LUNCH`;
-        }
       }
       function updateScheduleStatus(schoolDay) {
         const status = elements.scheduleStatus;
@@ -699,14 +797,16 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         elements.end.textContent = "";
         elements.next.textContent = getNextSchoolDayText(now);
       }
-      function updateClock() {
+      function renderClock() {
         const now = getCurrentTime();
         const schoolDay = getActiveSchoolDay(now);
-        elements.time.textContent = now.toLocaleTimeString("en-US", {
+        const display = getSettings().display;
+        const timeOptions = {
           hour: "numeric",
-          minute: "2-digit",
-          second: "2-digit"
-        });
+          minute: "2-digit"
+        };
+        if (display.seconds) timeOptions.second = "2-digit";
+        elements.time.textContent = now.toLocaleTimeString("en-US", timeOptions);
         const weekday = now.toLocaleDateString("en-US", {
           weekday: "long"
         }).toUpperCase();
@@ -718,8 +818,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         } else {
           dayText = "NO SCHOOL";
         }
-        elements.date.textContent = `${weekday} \u2022 ${dayText}`;
-        updateControlButtons(now, schoolDay);
+        elements.date.textContent = formatDateLine(now, weekday, dayText, display.dateFormat);
         updateScheduleStatus(schoolDay);
         if (previewActive) {
           updateSimulationBanner();
@@ -730,7 +829,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         }
         elements.countdown.classList.remove("no-school");
         elements.progressSection.hidden = false;
-        const periods = getSchedule(schoolDay.day, schoolDay.lunch, now, schoolDay.scheduleType);
+        const periods = getSchedule(schoolDay.day, schoolDay.lunch, now, schoolDay.scheduleType, getSettings().classes);
         if (periods.length === 0) {
           displayNoSchool(now, _objectSpread(_objectSpread({}, schoolDay), {}, {
             isSchoolDay: null,
@@ -747,6 +846,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           return toDate(period.start, now) > now;
         });
         if (currentPeriod) {
+          activePeriodRemaining = toDate(currentPeriod.end, now) - now;
+          activeIsClass = periodIds.indexOf(currentPeriod.period) !== -1;
           displayCurrentPeriod(now, currentPeriod, nextPeriod);
         } else if (nextPeriod) {
           displayWaitingPeriod(now, periods, nextPeriod);
@@ -754,57 +855,491 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           displaySchoolComplete(now);
         }
       }
-      function selectDay(day) {
-        const now = getCurrentTime();
-        const override = getActiveOverride(now);
-        if (day === "auto") {
-          resetOverrides();
-        } else {
-          override.day = day;
-          if (day === "AB") {
-            override.schedule = "combined";
-          } else if (override.schedule === "combined" || override.schedule === "none") {
-            override.schedule = "auto";
+      var MONTH_NAMES = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      var activePeriodRemaining = null;
+      var activeIsClass = false;
+      var lastFitKey = "";
+      function formatDateLine(date, weekday, dayLabel, format) {
+        let dateLabel = "";
+        if (format === "short") dateLabel = MONTH_NAMES[date.getMonth()] + " " + date.getDate();
+        if (format === "numeric") {
+          dateLabel = ("0" + (date.getMonth() + 1)).slice(-2) + "/" + ("0" + date.getDate()).slice(-2);
+        }
+        return weekday + (dateLabel ? ", " + dateLabel : "") + " \u2022 " + dayLabel;
+      }
+      function rgb(hex) {
+        return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+      }
+      function luminance(hex) {
+        const values = rgb(hex).map(value => {
+          value /= 255;
+          return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        });
+        return values[0] * 0.2126 + values[1] * 0.7152 + values[2] * 0.0722;
+      }
+      function contrast(a, b) {
+        const pair = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (pair[0] + 0.05) / (pair[1] + 0.05);
+      }
+      function neutralLabel(bg) {
+        return contrast(bg, "#ffffff") > contrast(bg, "#111111") ? "#ffffff" : "#111111";
+      }
+      function countdownColor(display, remaining, isClass) {
+        if (!display.alerts || remaining === null || !isClass && display.alertScope !== "all") return display.timerColor;
+        if (remaining <= display.alertSecondMinutes * 6e4) return display.alertSecondColor;
+        if (remaining <= display.alertFirstMinutes * 6e4) return display.alertFirstColor;
+        return display.timerColor;
+      }
+      function useWideLayout(display, width, height) {
+        return display.layout === "wide" && width >= 850 && width > height || display.layout === "auto" && width >= 1e3 && width / height >= 1.65;
+      }
+      var measurementContext = null;
+      function fontWidthFactor(element, value, fallback) {
+        try {
+          if (!measurementContext) measurementContext = document.createElement("canvas").getContext("2d");
+          if (measurementContext) {
+            const style = window.getComputedStyle(element);
+            measurementContext.font = style.fontWeight + " 100px " + style.fontFamily;
+            const width = measurementContext.measureText(value).width / 100;
+            if (width > 0) return width + 0.04;
           }
-          override.combinedLunch = null;
-        }
-        updateClock();
+        } catch (error) {}
+        return fallback;
       }
-      function selectSchedule(schedule) {
-        const now = getCurrentTime();
-        const override = getActiveOverride(now);
-        override.schedule = schedule;
-        if (schedule === "combined") {
-          override.day = "AB";
-        } else if (schedule !== "auto" && override.day === "AB") {
-          override.day = "auto";
-        } else if (schedule === "auto" && override.day === "AB") {
-          override.day = "auto";
+      function fitClock(display) {
+        const width = Math.max(240, window.innerWidth || document.documentElement.clientWidth);
+        const height = Math.max(180, window.innerHeight || document.documentElement.clientHeight);
+        const wide = useWideLayout(display, width, height);
+        const noSchool = elements.countdown.classList.contains("no-school");
+        const key = [width, height, JSON.stringify(display), wide, previewActive, elements.className.textContent, elements.date.textContent, elements.status.textContent, elements.next.textContent, elements.scheduleStatus.textContent, noSchool ? elements.countdown.textContent : elements.countdown.textContent.length, elements.time.textContent.length, elements.progressSection.hidden].join("|");
+        if (key === lastFitKey) return;
+        lastFitKey = key;
+        document.body.style.height = height + "px";
+        document.body.style.minHeight = height + "px";
+        elements.clockDisplay.classList.toggle("wide-display", wide);
+        elements.clockDisplay.classList.toggle("maximize-display", display.maximize);
+        elements.clockDisplay.style.marginTop = "0px";
+        elements.clockDisplay.style.marginBottom = "0px";
+        const safeWidth = Math.max(160, Math.min(width, 1800) - (width <= 600 ? 24 : 48));
+        const availableWidth = wide ? safeWidth / 2 - 28 : safeWidth;
+        const clockWidth = Math.max(40, (elements.time.clientWidth || availableWidth) - 4);
+        const timerWidth = Math.max(40, (elements.countdown.clientWidth || availableWidth) - 4);
+        const clockText = display.seconds ? "88:88:88 PM" : "88:88 PM";
+        const timerText = noSchool ? elements.countdown.textContent.split(/\s+/).sort((a, b) => b.length - a.length)[0] : elements.countdown.textContent.replace(/\d/g, "8");
+        const clockFactor = fontWidthFactor(elements.time, clockText, display.seconds ? 6.5 : 4.9);
+        const timerFactor = fontWidthFactor(elements.countdown, timerText, Math.max(1.8, timerText.length * 0.67));
+        const maxClock = Math.max(20, Math.floor(clockWidth / clockFactor));
+        const maxTimer = Math.max(22, Math.floor(Math.min(timerWidth / timerFactor, noSchool ? height * 0.15 : height)));
+        let clockWeight = (noSchool ? 1.3 : 0.88) * display.clockSize / 100;
+        let timerWeight = (noSchool ? 0.48 : 1.12) * display.timerSize / 100;
+        if (wide) {
+          clockWeight = maxClock * display.clockSize / 100;
+          timerWeight = maxTimer * display.timerSize / 100;
         }
-        override.combinedLunch = null;
-        updateClock();
+        let upper = Math.max(maxClock / clockWeight, maxTimer / timerWeight);
+        if (!display.maximize) {
+          clockWeight = height * 0.14 * display.clockSize / 100;
+          timerWeight = height * (noSchool ? 0.1 : 0.24) * display.timerSize / 100;
+          upper = 1;
+        }
+        function setSizes(scale) {
+          elements.time.style.fontSize = Math.max(20, Math.floor(Math.min(maxClock, clockWeight * scale))) + "px";
+          elements.countdown.style.fontSize = Math.max(22, Math.floor(Math.min(maxTimer, timerWeight * scale))) + "px";
+        }
+        let low = 0,
+          high = upper;
+        setSizes(high);
+        if (elements.clockDisplay.offsetHeight > height - 4) {
+          for (let pass = 0; pass < 11; pass++) {
+            const middle = (low + high) / 2;
+            setSizes(middle);
+            if (elements.clockDisplay.offsetHeight <= height - 4) low = middle;else high = middle;
+          }
+          setSizes(low);
+        }
+        const extra = Math.max(0, height - elements.clockDisplay.offsetHeight);
+        elements.clockDisplay.style.marginTop = Math.floor(extra / 2) + "px";
+        elements.clockDisplay.style.marginBottom = Math.ceil(extra / 2) + "px";
       }
-      function selectLunch(lunch) {
+      function applyDisplay() {
+        const d = getSettings().display;
+        const label = neutralLabel(d.bg);
+        const timer = countdownColor(d, activePeriodRemaining, activeIsClass);
+        document.body.style.backgroundColor = d.bg;
+        elements.clockDisplay.style.color = label;
+        elements.time.style.color = d.clockColor;
+        elements.countdown.style.color = timer;
+        elements.progress.style.backgroundColor = timer;
+        elements.settingsOpen.style.color = label;
+        byId("progress-track").style.backgroundColor = label === "#ffffff" ? "#33424e" : "#c2c9cf";
+        elements.className.hidden = !d.className && activePeriodRemaining !== null;
+        byId("progress-track").hidden = !d.progress;
+        byId("class-times").hidden = !d.times;
+        elements.progressSection.hidden = elements.progressSection.hidden || !d.progress && !d.times;
+        byId("next-section").hidden = !d.next;
+        fitClock(d);
+      }
+      function updateClock() {
+        activePeriodRemaining = null;
+        activeIsClass = false;
+        renderClock();
+        applyDisplay();
+      }
+      function byId(id) {
+        return document.getElementById(id);
+      }
+      function setModal(overlay, open) {
+        overlay.hidden = !open;
+        const anyOpen = !elements.settingsOverlay.hidden || !elements.previewOverlay.hidden;
+        if (anyOpen) {
+          elements.clockDisplay.setAttribute("aria-hidden", "true");
+          document.body.classList.add("modal-open");
+        } else {
+          elements.clockDisplay.removeAttribute("aria-hidden");
+          document.body.classList.remove("modal-open");
+        }
+      }
+      function setSettingsError(message) {
+        elements.settingsError.textContent = message || "";
+        elements.settingsError.hidden = !message;
+      }
+      function fillSettingsForm(settings, override) {
+        periodIds.forEach(period => {
+          byId("name-" + period).value = settings.classes[period];
+        });
+        byId("lunch-A").value = settings.lunch.A;
+        byId("lunch-B").value = settings.lunch.B;
+        elements.daySelect.value = override.day;
+        elements.scheduleSelect.value = override.schedule;
+        elements.combinedLunch.value = override.combinedLunch || "auto";
+        fillDisplayFields(settings.display);
+        updateSettingsSummary();
+      }
+      function readDraftSettings() {
+        const classes = {};
+        periodIds.forEach(period => {
+          classes[period] = byId("name-" + period).value.trim().slice(0, 60);
+        });
+        return {
+          classes,
+          lunch: {
+            A: validLunch(byId("lunch-A").value),
+            B: validLunch(byId("lunch-B").value)
+          },
+          display: readDraftDisplay()
+        };
+      }
+      function readDraftOverride() {
+        return {
+          date: settingsDateKey,
+          day: elements.daySelect.value,
+          schedule: elements.scheduleSelect.value,
+          combinedLunch: elements.combinedLunch.value === "auto" ? null : elements.combinedLunch.value
+        };
+      }
+      function updateSettingsSummary() {
         const now = getCurrentTime();
-        const schoolDay = getActiveSchoolDay(now);
-        if (schoolDay.isSchoolDay !== true || schoolDay.scheduleType === "minimum") {
+        const draft = readDraftOverride();
+        const prefs = readDraftSettings().lunch;
+        const schoolDay = getActiveSchoolDay(now, draft, prefs);
+        elements.combinedGroup.hidden = schoolDay.scheduleType !== "combined" || schoolDay.isSchoolDay !== true;
+        if (elements.combinedGroup.hidden) {
+          elements.combinedLunch.value = "auto";
+        }
+        let summary;
+        if (schoolDay.isSchoolDay === true) {
+          const lunchText = schoolDay.lunch === "single" ? "Single lunch" : schoolDay.lunch === "second" ? "2nd lunch" : "1st lunch";
+          summary = formatDayName(schoolDay.day) + " \xB7 " + (scheduleNames[schoolDay.scheduleType] || schoolDay.name) + " \xB7 " + lunchText;
+          if (schoolDay.provisional) summary += " \xB7 Provisional";
+        } else {
+          summary = schoolDay.name;
+        }
+        elements.effectiveSchedule.textContent = summary;
+      }
+      function openSettings() {
+        const now = getCurrentTime();
+        settingsDateKey = getDateKey(now);
+        settingsDirty = false;
+        elements.settingsMode.textContent = previewActive ? "Simulation only \u2014 changes here will not affect the live clock." : "Class names, lunch assignments and display preferences are saved on this browser.";
+        elements.settingsDate.textContent = formatSchoolDate(now) + ", " + now.getFullYear();
+        elements.previewToggle.textContent = previewActive ? "Adjust Simulation Time" : "Open Simulation Mode";
+        setSettingsError("");
+        fillSettingsForm(getSettings(), getActiveOverride(now));
+        showSettingsTab("schedule");
+        updateFullscreenButton();
+        setModal(elements.settingsOverlay, true);
+        elements.settingsOverlay.scrollTop = 0;
+        byId("settings-panel").scrollTop = 0;
+        byId("close-settings").focus();
+      }
+      function closeSettings(restoreFocus = true) {
+        setModal(elements.settingsOverlay, false);
+        settingsDirty = false;
+        if (restoreFocus) elements.settingsOpen.focus();
+      }
+      function cancelSettings() {
+        closeSettings();
+      }
+      function saveSettings(event) {
+        event.preventDefault();
+        setSettingsError("");
+        const now = getCurrentTime();
+        if (getDateKey(now) !== settingsDateKey) {
+          setSettingsError("The date changed while Settings was open. Cancel and reopen Settings before saving.");
           return;
         }
-        if (schoolDay.day === "AB") {
-          const override = getActiveOverride(now);
-          override.combinedLunch = lunch;
-        } else {
-          const preferences = getLunchPreferences();
-          preferences[schoolDay.day] = lunch;
-          if (!previewActive) {
-            localStorage.setItem(`lunch${schoolDay.day}`, lunch);
-          }
+        const invalidColor = displayColorFields.concat(byId("display-alerts").checked ? alertColorFields : []).find(field => !isHexColor(byId(field[1]).value.trim()));
+        if (invalidColor) {
+          showSettingsTab("display");
+          setSettingsError("Enter each color in #RRGGBB format, or select a preset theme.");
+          byId(invalidColor[1]).focus();
+          return;
         }
+        const first = Number(byId("display-alert-first-minutes").value);
+        const second = Number(byId("display-alert-second-minutes").value);
+        if (byId("display-alerts").checked && (!validWarningMinutes(first) || !validWarningMinutes(second) || first <= second)) {
+          showSettingsTab("display");
+          setSettingsError("Enter whole numbers from 1 to 180. The first warning must have more minutes remaining than the second.");
+          byId("display-alert-first-minutes").focus();
+          return;
+        }
+        const settings = readDraftSettings();
+        const override = readDraftOverride();
+        if (elements.combinedGroup.hidden) override.combinedLunch = null;
+        const schoolDay = getActiveSchoolDay(now, override, settings.lunch);
+        if (schoolDay.isSchoolDay === null && override.schedule !== "auto" && override.schedule !== "none") {
+          showSettingsTab("schedule");
+          setSettingsError("Choose A Day or B Day for this bell schedule.");
+          return;
+        }
+        if (previewActive) {
+          previewSettings = settings;
+          previewOverride = override;
+        } else {
+          try {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+          } catch (error) {
+            setSettingsError("Settings could not be saved to this browser. Please check storage and try again.");
+            return;
+          }
+          liveSettings = settings;
+          liveOverride = override;
+        }
+        closeSettings();
         updateClock();
       }
+      function clearDraftOverrides() {
+        elements.daySelect.value = "auto";
+        elements.scheduleSelect.value = "auto";
+        elements.combinedLunch.value = "auto";
+        settingsDirty = true;
+        setSettingsError("");
+        updateSettingsSummary();
+      }
+      function resetDraftSettings() {
+        if (!confirm("Restore the original class names, first lunch for both days, automatic scheduling and default appearance? Press Save Settings afterward to apply.")) return;
+        fillSettingsForm(defaultSettings(), createOverride());
+        settingsDirty = true;
+        setSettingsError("");
+      }
+      function changeDraftDay() {
+        const day = elements.daySelect.value;
+        if (day === "AB") {
+          elements.scheduleSelect.value = "combined";
+        } else if (elements.scheduleSelect.value === "combined" || day !== "auto" && elements.scheduleSelect.value === "none") {
+          elements.scheduleSelect.value = "auto";
+        }
+        elements.combinedLunch.value = "auto";
+        updateSettingsSummary();
+      }
+      function changeDraftSchedule() {
+        const schedule = elements.scheduleSelect.value;
+        if (schedule === "combined") {
+          elements.daySelect.value = "AB";
+        } else if (elements.daySelect.value === "AB" || schedule === "none") {
+          elements.daySelect.value = "auto";
+        }
+        elements.combinedLunch.value = "auto";
+        updateSettingsSummary();
+      }
+      var displayColorFields = [["bg", "display-bg"], ["clockColor", "display-clock-color"], ["timerColor", "display-timer-color"]];
+      var alertColorFields = [["alertFirstColor", "display-alert-first-color"], ["alertSecondColor", "display-alert-second-color"]];
+      var displayChecks = [["seconds", "display-seconds"], ["className", "display-class"], ["progress", "display-progress"], ["times", "display-times"], ["next", "display-next"], ["maximize", "display-maximize"], ["alerts", "display-alerts"]];
+      function matchingTheme(d) {
+        return Object.keys(DISPLAY_THEMES).find(key => {
+          const theme = DISPLAY_THEMES[key];
+          return displayColorFields.every(field => theme[field[0]] === d[field[0]]);
+        }) || "custom";
+      }
+      function fillDisplayFields(d) {
+        displayColorFields.concat(alertColorFields).forEach(field => {
+          byId(field[1]).value = d[field[0]];
+        });
+        byId("display-alert-first-minutes").value = d.alertFirstMinutes;
+        byId("display-alert-second-minutes").value = d.alertSecondMinutes;
+        byId("display-alert-scope").value = d.alertScope;
+        displayChecks.forEach(field => {
+          byId(field[1]).checked = d[field[0]];
+        });
+        byId("display-layout").value = d.layout;
+        byId("display-date-format").value = d.dateFormat;
+        byId("display-clock-size").value = d.clockSize;
+        byId("display-timer-size").value = d.timerSize;
+        byId("display-theme").value = matchingTheme(d);
+        updateAppearancePreview();
+      }
+      function readDraftDisplay() {
+        const raw = {
+          layout: byId("display-layout").value,
+          dateFormat: byId("display-date-format").value,
+          clockSize: Number(byId("display-clock-size").value),
+          timerSize: Number(byId("display-timer-size").value),
+          alertFirstMinutes: Number(byId("display-alert-first-minutes").value),
+          alertSecondMinutes: Number(byId("display-alert-second-minutes").value),
+          alertScope: byId("display-alert-scope").value
+        };
+        displayColorFields.concat(alertColorFields).forEach(field => {
+          raw[field[0]] = byId(field[1]).value.trim();
+        });
+        displayChecks.forEach(field => {
+          raw[field[0]] = byId(field[1]).checked;
+        });
+        return normalizeDisplay(raw);
+      }
+      function updateAppearancePreview() {
+        const d = readDraftDisplay();
+        const sample = byId("sample-display");
+        const sampleFace = byId("sample-face");
+        sample.style.backgroundColor = d.bg;
+        sample.style.color = neutralLabel(d.bg);
+        byId("sample-time").style.color = d.clockColor;
+        byId("sample-countdown").style.color = d.timerColor;
+        byId("sample-bar").style.backgroundColor = d.timerColor;
+        byId("sample-time").textContent = d.seconds ? "10:45:32 AM" : "10:45 AM";
+        byId("sample-date").textContent = formatDateLine(new Date(2027, 0, 5), "TUESDAY", "A DAY", d.dateFormat);
+        byId("sample-class").hidden = !d.className;
+        byId("sample-track").hidden = !d.progress;
+        byId("sample-times").hidden = !d.times;
+        byId("sample-next").hidden = !d.next;
+        sampleFace.classList.toggle("sample-wide", useWideLayout(d, window.innerWidth, window.innerHeight));
+        byId("sample-time").style.fontSize = 1.05 * d.clockSize / 100 + "em";
+        byId("sample-countdown").style.fontSize = 2.1 * d.timerSize / 100 + "em";
+        byId("display-clock-size-label").textContent = d.clockSize + "%";
+        byId("display-timer-size-label").textContent = d.timerSize + "%";
+        byId("alert-preview").style.backgroundColor = d.bg;
+        byId("alert-preview").style.color = neutralLabel(d.bg);
+        byId("alert-normal-preview").textContent = d.alertFirstMinutes + 1 + ":00";
+        byId("alert-first-preview").textContent = d.alertFirstMinutes + ":00";
+        byId("alert-second-preview").textContent = d.alertSecondMinutes + ":00";
+        byId("alert-normal-preview").style.color = d.timerColor;
+        byId("alert-first-preview").style.color = d.alertFirstColor;
+        byId("alert-second-preview").style.color = d.alertSecondColor;
+        byId("display-alert-fields").hidden = !d.alerts;
+        byId("contrast-warning").hidden = contrast(d.bg, d.clockColor) >= 3 && contrast(d.bg, d.timerColor) >= 3 && (!d.alerts || contrast(d.bg, d.alertFirstColor) >= 3 && contrast(d.bg, d.alertSecondColor) >= 3);
+      }
+      function showSettingsTab(tab) {
+        byId("settings-schedule-pane").hidden = tab !== "schedule";
+        byId("settings-display-pane").hidden = tab !== "display";
+        byId("settings-tab-schedule").setAttribute("aria-pressed", String(tab === "schedule"));
+        byId("settings-tab-display").setAttribute("aria-pressed", String(tab === "display"));
+        byId("settings-panel").scrollTop = 0;
+        if (tab === "display") updateAppearancePreview();
+      }
+      byId("settings-tab-schedule").addEventListener("click", () => showSettingsTab("schedule"));
+      byId("settings-tab-display").addEventListener("click", () => showSettingsTab("display"));
+      byId("display-theme").addEventListener("change", () => {
+        const colors = DISPLAY_THEMES[byId("display-theme").value];
+        if (colors) displayColorFields.forEach(field => {
+          byId(field[1]).value = colors[field[0]];
+        });
+        settingsDirty = true;
+        updateAppearancePreview();
+      });
+      displayColorFields.forEach(field => {
+        const update = () => {
+          byId("display-theme").value = displayColorFields.every(item => isHexColor(byId(item[1]).value.trim())) ? matchingTheme(readDraftDisplay()) : "custom";
+          updateAppearancePreview();
+        };
+        byId(field[1]).addEventListener("input", update);
+        byId(field[1]).addEventListener("change", update);
+      });
+      byId("settings-display-pane").addEventListener("input", updateAppearancePreview);
+      byId("settings-display-pane").addEventListener("change", updateAppearancePreview);
+      byId("reset-display").addEventListener("click", () => {
+        fillDisplayFields(defaultDisplay());
+        settingsDirty = true;
+        setSettingsError("");
+      });
+      function fullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement;
+      }
+      function fullscreenRequest() {
+        const root = document.documentElement;
+        return root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen;
+      }
+      function homeScreenMode() {
+        const nav = window.navigator || {};
+        return nav.standalone === true || typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
+      }
+      function isiPadOriPhone() {
+        const nav = window.navigator || {};
+        return typeof nav.standalone === "boolean" || /iPad|iPhone|iPod/.test(nav.userAgent || "") || nav.platform === "MacIntel" && nav.maxTouchPoints > 1;
+      }
+      function updateFullscreenButton() {
+        const button = byId("fullscreen-toggle");
+        const note = byId("fullscreen-note");
+        if (homeScreenMode()) {
+          button.disabled = true;
+          button.textContent = "Home Screen mode active";
+          note.hidden = false;
+          note.textContent = "The clock is running without the browser bar. Use the iPad Home button or home gesture to leave.";
+          return;
+        }
+        const supported = !!fullscreenRequest() && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+        button.disabled = !supported;
+        button.textContent = fullscreenElement() ? "Exit full screen" : supported ? "Enter full screen" : "Full screen unavailable here";
+        if (isiPadOriPhone()) {
+          note.hidden = false;
+          note.textContent = "For a dedicated clock with no Safari bar: open in Safari, tap Share, choose Add to Home Screen, then launch Classroom Clock from its new icon.";
+        } else {
+          note.hidden = supported;
+          note.textContent = supported ? "" : "Use your browser's full-screen command if available.";
+        }
+      }
+      function toggleFullscreen() {
+        const note = byId("fullscreen-note");
+        try {
+          const result = fullscreenElement() ? (document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen).call(document) : fullscreenRequest().call(document.documentElement);
+          if (result && typeof result.catch === "function") result.catch(() => {
+            note.textContent = "This browser could not enter or exit full screen.";
+            note.hidden = false;
+          });
+        } catch (error) {
+          note.textContent = "This browser could not enter or exit full screen.";
+          note.hidden = false;
+        }
+      }
+      byId("fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", updateFullscreenButton);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+      elements.settingsOpen.addEventListener("click", openSettings);
+      byId("close-settings").addEventListener("click", cancelSettings);
+      byId("cancel-settings").addEventListener("click", cancelSettings);
+      byId("clear-overrides").addEventListener("click", clearDraftOverrides);
+      byId("reset-settings").addEventListener("click", resetDraftSettings);
+      elements.settingsForm.addEventListener("submit", saveSettings);
+      elements.settingsForm.addEventListener("input", () => {
+        settingsDirty = true;
+      });
+      elements.settingsForm.addEventListener("change", () => {
+        settingsDirty = true;
+        setSettingsError("");
+        updateSettingsSummary();
+      });
+      elements.daySelect.addEventListener("change", changeDraftDay);
+      elements.scheduleSelect.addEventListener("change", changeDraftSchedule);
       function updateSimulationBanner() {
         elements.previewBanner.hidden = !previewActive;
-        elements.previewToggle.hidden = previewActive;
         if (!previewActive) {
           return;
         }
@@ -819,19 +1354,23 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         elements.pauseResumePreview.textContent = previewPlaying ? "PAUSE" : "RESUME";
       }
       function openPreviewPanel() {
+        if (!elements.settingsOverlay.hidden) {
+          if (settingsDirty && !confirm("Discard unsaved settings and open simulation?")) return;
+          closeSettings(false);
+        }
         const now = getCurrentTime();
         elements.previewDate.value = formatDateInput(now);
         elements.previewTime.value = formatTimeInput(now);
         elements.applyPreview.textContent = previewActive ? "UPDATE SIMULATION" : "START SIMULATION";
-        elements.previewPanel.hidden = false;
+        setModal(elements.previewOverlay, true);
         elements.previewDate.focus();
       }
       function closePreviewPanel() {
-        elements.previewPanel.hidden = true;
+        setModal(elements.previewOverlay, false);
         if (previewActive) {
           elements.adjustPreview.focus();
         } else {
-          elements.previewToggle.focus();
+          elements.settingsOpen.focus();
         }
       }
       function applyPreview() {
@@ -849,7 +1388,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           return;
         }
         if (!previewActive) {
-          previewLunchPreferences = _objectSpread({}, lunchPreferences);
+          previewSettings = copySettings(liveSettings);
           previewOverride = createOverride();
         }
         previewDateTime = simulatedDate;
@@ -880,19 +1419,12 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         previewPlaying = false;
         previewDateTime = null;
         previewRealStart = null;
-        previewLunchPreferences = null;
+        previewSettings = null;
         previewOverride = createOverride();
         updateSimulationBanner();
         closePreviewPanel();
         updateClock();
       }
-      elements.autoButton.addEventListener("click", () => selectDay("auto"));
-      elements.aButton.addEventListener("click", () => selectDay("A"));
-      elements.bButton.addEventListener("click", () => selectDay("B"));
-      elements.abButton.addEventListener("click", () => selectDay("AB"));
-      elements.firstLunch.addEventListener("click", () => selectLunch("first"));
-      elements.secondLunch.addEventListener("click", () => selectLunch("second"));
-      elements.scheduleSelect.addEventListener("change", event => selectSchedule(event.target.value));
       elements.previewToggle.addEventListener("click", openPreviewPanel);
       elements.applyPreview.addEventListener("click", applyPreview);
       elements.cancelPreview.addEventListener("click", closePreviewPanel);
@@ -900,9 +1432,35 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       elements.adjustPreview.addEventListener("click", openPreviewPanel);
       elements.exitPreview.addEventListener("click", exitPreview);
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && !elements.previewPanel.hidden) {
-          closePreviewPanel();
+        const panel = !elements.previewOverlay.hidden ? elements.previewPanel : !elements.settingsOverlay.hidden ? byId("settings-panel") : null;
+        if (!panel) return;
+        if (event.key === "Escape" || event.keyCode === 27) {
+          event.preventDefault();
+          if (!elements.previewOverlay.hidden) closePreviewPanel();else cancelSettings();
+        } else if (event.key === "Tab" || event.keyCode === 9) {
+          const focusable = Array.prototype.slice.call(panel.querySelectorAll("button, input, select, [tabindex]")).filter(item => !item.disabled && item.getClientRects().length > 0);
+          if (!focusable.length) return;
+          const first = focusable[0],
+            last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
         }
+      });
+      window.addEventListener("resize", () => {
+        lastFitKey = "";
+        updateClock();
+        if (!elements.settingsOverlay.hidden && !byId("settings-display-pane").hidden) updateAppearancePreview();
+      });
+      window.addEventListener("orientationchange", () => {
+        setTimeout(() => {
+          lastFitKey = "";
+          updateClock();
+        }, 250);
       });
       updateSimulationBanner();
       updateClock();

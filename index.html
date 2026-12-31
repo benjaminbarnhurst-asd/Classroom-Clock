@@ -12,16 +12,26 @@
     <meta name="theme-color"
           content="#101820">
 
+    <!-- iOS 10 and later: launch from Add to Home Screen without Safari's bars. -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Classroom Clock">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="manifest.webmanifest?v=152">
+
     <title>Classroom Clock</title>
 
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="legacy.css">
+    <link rel="stylesheet" href="style.css?v=152">
+    <link rel="stylesheet" href="legacy.css?v=152">
 
 </head>
 
 <body>
 
-    <main class="clock-container">
+    <main class="clock-container" id="clock-display">
+        <button id="open-settings" class="gear-button" type="button"
+                aria-label="Open settings" title="Settings">&#9881;</button>
 
         <!-- ========================================
              SIMULATION MODE BANNER
@@ -57,11 +67,11 @@
              CURRENT TIME AND DATE
         ========================================= -->
 
+        <div id="clock-face" class="clock-face">
         <section class="date-section">
 
-            <div id="current-time"
-                 class="current-time">
-                --:--:--
+            <div id="current-time" class="current-time clock-reading compact-clock" role="img" aria-label="Current time">
+                <span id="clock-main-digits" class="clock-main-digits" aria-hidden="true">--:--</span><span id="clock-details" class="clock-details" aria-hidden="true"><span id="clock-seconds" class="clock-seconds">:--</span><span id="clock-meridiem" class="clock-meridiem">AM</span></span>
             </div>
 
             <div id="current-date"
@@ -99,6 +109,8 @@
 
         </section>
 
+        </div>
+
         <!-- ========================================
              PROGRESS BAR
         ========================================= -->
@@ -106,7 +118,7 @@
         <section id="progress-section"
                  class="progress-section">
 
-            <div class="progress-track">
+            <div class="progress-track" id="progress-track">
 
                 <div id="progress-bar"
                      class="progress-bar">
@@ -114,7 +126,7 @@
 
             </div>
 
-            <div class="class-times">
+            <div class="class-times" id="class-times">
 
                 <span id="start-time">
                     Started --:--
@@ -145,132 +157,238 @@
 
         </section>
 
-        <!-- ========================================
-             AUTOMATIC AND MANUAL CONTROLS
-        ========================================= -->
-
-        <section class="controls">
-
-            <!-- DAY SELECTION -->
-
-            <div class="control-group">
-
-                <div class="control-label">
-                    DAY SELECTION
-                </div>
-
-                <div class="control-buttons">
-
-                    <button id="auto-day-button">
-                        AUTO
-                    </button>
-
-                    <button id="a-day-button">
-                        A DAY
-                    </button>
-
-                    <button id="b-day-button">
-                        B DAY
-                    </button>
-
-                    <button id="ab-day-button">
-                        A/B DAY
-                    </button>
-
-                </div>
-
-            </div>
-
-            <!-- LUNCH SELECTION -->
-
-            <div id="lunch-control-group"
-                 class="control-group">
-
-                <div id="lunch-control-label"
-                     class="control-label">
-                    LUNCH ASSIGNMENT
-                </div>
-
-                <div class="control-buttons">
-
-                    <button id="first-lunch-button">
-                        1ST LUNCH
-                    </button>
-
-                    <button id="second-lunch-button">
-                        2ND LUNCH
-                    </button>
-
-                </div>
-
-            </div>
-
-            <!-- BELL SCHEDULE OVERRIDE -->
-
-            <div id="schedule-control-group"
-                 class="control-group">
-
-                <label for="schedule-select"
-                       class="control-label">
-                    BELL SCHEDULE
-                </label>
-
-                <select id="schedule-select"
-                        class="schedule-select">
-
-                    <option value="auto">
-                        Automatic Schedule
-                    </option>
-
-                    <option value="normal">
-                        Regular Schedule
-                    </option>
-
-                    <option value="wednesday">
-                        Wednesday Schedule
-                    </option>
-
-                    <option value="minimum">
-                        Minimal Day
-                    </option>
-
-                    <option value="combined">
-                        Combined A/B Day
-                    </option>
-
-                    <option value="none">
-                        No School
-                    </option>
-
-                </select>
-
-            </div>
-
-        </section>
-
-        <!-- ========================================
-             OPEN SIMULATION MODE
-        ========================================= -->
-
-        <section class="preview-controls">
-
-            <button id="preview-toggle">
-                OPEN SIMULATION MODE
-            </button>
-
-        </section>
-
     </main>
 
     <!-- ========================================
          SIMULATION SETTINGS POP-UP
     ========================================= -->
 
-    <div id="preview-panel"
+    <!-- Settings are saved only when Save Settings is pressed. -->
+    <div id="settings-overlay" class="modal-overlay" hidden>
+        <section id="settings-panel" class="modal-panel" role="dialog"
+                 aria-modal="true" aria-labelledby="settings-title">
+            <header class="modal-header">
+                <h2 id="settings-title">Classroom Clock Settings</h2>
+                <button id="close-settings" class="close-button" type="button"
+                        aria-label="Close settings">&times;</button>
+            </header>
+            <p id="settings-mode" class="settings-note"></p>
+            <form id="settings-form" novalidate>
+                <div class="settings-tabs" role="group" aria-label="Settings section">
+                    <button type="button" id="settings-tab-schedule" aria-pressed="true">Classes &amp; schedule</button>
+                    <button type="button" id="settings-tab-display" aria-pressed="false">Display</button>
+                </div>
+                <div id="settings-schedule-pane">
+                <h3>Class assignments</h3>
+                <p class="settings-note">Leave a class name blank to show only its period number.</p>
+                <div class="assignment-columns">
+                    <fieldset class="assignment-column"><legend>A Day</legend>
+                        <label class="class-field"><span>A1</span><input id="name-A1" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="class-field"><span>A2</span><input id="name-A2" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="class-field"><span>A3</span><input id="name-A3" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="class-field"><span>A4</span><input id="name-A4" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="setting-field">A Day lunch
+                            <select id="lunch-A">
+                                <option value="first">1st Lunch</option>
+                                <option value="second">2nd Lunch</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <fieldset class="assignment-column"><legend>B Day</legend>
+                        <label class="class-field"><span>B5</span><input id="name-B5" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="class-field"><span>B6</span><input id="name-B6" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="class-field"><span>B7</span><input id="name-B7" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="class-field"><span>B8</span><input id="name-B8" type="text" maxlength="60" autocomplete="off"></label>
+                        <label class="setting-field">B Day lunch
+                            <select id="lunch-B">
+                                <option value="first">1st Lunch</option>
+                                <option value="second">2nd Lunch</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                </div>
+                <section class="settings-section">
+                    <h3>Today's schedule</h3>
+                    <p class="settings-note" id="settings-date"></p>
+                    <p class="settings-note">Overrides apply only to this date and reset at midnight or when the page reloads.</p>
+                    <div class="override-columns">
+                        <label class="setting-field">School day
+                            <select id="day-select">
+                                <option value="auto">Automatic (calendar)</option>
+                                <option value="A">A Day</option>
+                                <option value="B">B Day</option>
+                                <option value="AB">Combined A/B Day</option>
+                            </select>
+                        </label>
+                        <label class="setting-field">Bell schedule
+                            <select id="schedule-select">
+                                <option value="auto">Automatic (calendar)</option>
+                                <option value="normal">Regular Schedule</option>
+                                <option value="wednesday">Wednesday Early-Out</option>
+                                <option value="minimum">Minimal Day</option>
+                                <option value="combined">Combined A/B Day</option>
+                                <option value="none">No School</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label id="combined-lunch-group" class="setting-field" hidden>
+                        Combined A/B lunch (today only)
+                        <select id="combined-lunch">
+                            <option value="auto">Use A Day lunch</option>
+                            <option value="first">1st Lunch</option>
+                            <option value="second">2nd Lunch</option>
+                        </select>
+                    </label>
+                    <p id="effective-schedule" class="effective-schedule"></p>
+                    <button id="clear-overrides" type="button">Clear today's overrides</button>
+                </section>
+                </div>
+                <div id="settings-display-pane" hidden>
+                    <h3>Display appearance</h3>
+                    <div class="display-preview" id="sample-display" aria-label="Sample display preview">
+                        <div id="sample-face" class="sample-face">
+                            <div class="sample-date-block">
+                                <div id="sample-time" class="clock-reading compact-clock" role="img" aria-label="Sample time"><span id="sample-main-digits" class="clock-main-digits" aria-hidden="true">10:45</span><span id="sample-details" class="clock-details" aria-hidden="true"><span id="sample-seconds" class="clock-seconds">:32</span><span id="sample-meridiem" class="clock-meridiem">AM</span></span></div>
+                                <div id="sample-date">TUESDAY, JAN 5 &bull; A DAY</div>
+                            </div>
+                            <div class="sample-countdown-block">
+                                <div id="sample-class">A2 &middot; PREP</div>
+                                <div id="sample-countdown">49:28</div>
+                                <div class="sample-caption">TIME REMAINING</div>
+                            </div>
+                        </div>
+                        <div id="sample-track" class="sample-track"><div id="sample-bar"></div></div>
+                        <div id="sample-times" class="sample-between"><span>Started 10:20 AM</span><span>Ends 11:35 AM</span></div>
+                        <div id="sample-next" class="sample-between sample-next"><span>NEXT</span><span>LUNCH &middot; 11:35 AM</span></div>
+                    </div>
+                    <p class="settings-note">Sample preview. The live clock scales to the available screen.</p>
+                    <div class="display-fields">
+                        <label class="setting-field">Theme
+                            <select id="display-theme">
+                                <option value="classroom">Classroom (default)</option>
+                                <option value="midnight">Midnight</option>
+                                <option value="red">Red digital</option>
+                                <option value="navy">Navy and gold</option>
+                                <option value="light">High-contrast light</option>
+                                <option value="custom">Custom colors</option>
+                            </select>
+                        </label>
+                        <label class="setting-field">Layout
+                            <select id="display-layout">
+                                <option value="stacked">Stacked (current layout)</option>
+                                <option value="auto">Automatic by screen shape</option>
+                                <option value="wide">Side by side (wide screens)</option>
+                            </select>
+                        </label>
+                        <label class="setting-field">Clock digit style
+                            <select id="display-clock-style">
+                                <option value="compact">Large hours/minutes (stacked details)</option>
+                                <option value="uniform">Original (all digits same size)</option>
+                            </select>
+                        </label>
+                        <label class="setting-field">Date format
+                            <select id="display-date-format">
+                                <option value="short">Jan 5</option>
+                                <option value="numeric">01/05</option>
+                                <option value="off">Weekday only</option>
+                            </select>
+                        </label>
+                    </div>
+                    <h3 class="display-subheading">Colors</h3>
+                    <div class="display-fields color-fields">
+                        <label class="setting-field">Background
+                            <input id="display-bg" type="color" value="#101820" maxlength="7" aria-describedby="color-help">
+                        </label>
+                        <label class="setting-field">Clock
+                            <input id="display-clock-color" type="color" value="#ffffff" maxlength="7" aria-describedby="color-help">
+                        </label>
+                        <label class="setting-field">Countdown
+                            <input id="display-timer-color" type="color" value="#65d6a6" maxlength="7" aria-describedby="color-help">
+                        </label>
+                    </div>
+                    <p id="color-help" class="settings-note">On older browsers, enter a six-digit hex color (for example #65d6a6), or select a preset theme.</p>
+                    <p id="contrast-warning" class="settings-error" hidden>Some text colors may be difficult to read against this background.</p>
+                    <h3 class="display-subheading">Size</h3>
+                    <label class="toggle-field"><input id="display-maximize" type="checkbox"> Fill available screen (recommended)</label>
+                    <label class="range-field">
+                        <span>Clock size <strong id="display-clock-size-label">100%</strong></span>
+                        <input id="display-clock-size" type="range" min="50" max="200" step="5" value="100">
+                    </label>
+                    <label class="range-field">
+                        <span>Countdown size <strong id="display-timer-size-label">100%</strong></span>
+                        <input id="display-timer-size" type="range" min="50" max="200" step="5" value="100">
+                    </label>
+                    <p class="settings-note">With Fill available screen on, the sliders balance the two large numbers. Turn it off for manual sizes. All enabled information stays visible; the numbers scale down when necessary.</p>
+                    <h3 class="display-subheading">Visible information</h3>
+                    <div class="display-checks">
+                        <label><input id="display-seconds" type="checkbox"> Clock seconds</label>
+                        <label><input id="display-meridiem" type="checkbox"> AM / PM indicator</label>
+                        <label><input id="display-class" type="checkbox"> Current class / period</label>
+                        <label><input id="display-progress" type="checkbox"> Progress bar</label>
+                        <label><input id="display-times" type="checkbox"> Start / end times</label>
+                        <label><input id="display-next" type="checkbox"> Next period</label>
+                    </div>
+                    <h3 class="display-subheading">Countdown alerts</h3>
+                    <label class="toggle-field"><input id="display-alerts" type="checkbox"> Change countdown color near the end of a period</label>
+                    <div id="display-alert-fields">
+                        <div class="alert-settings">
+                            <h4>First warning</h4>
+                            <div class="display-fields">
+                                <label class="setting-field">Minutes remaining
+                                    <input id="display-alert-first-minutes" type="number" min="1" max="180" step="1" value="15" inputmode="numeric">
+                                </label>
+                                <label class="setting-field">Warning color
+                                    <input id="display-alert-first-color" type="color" value="#ffd740" maxlength="7">
+                                </label>
+                            </div>
+                            <h4>Second warning</h4>
+                            <div class="display-fields">
+                                <label class="setting-field">Minutes remaining
+                                    <input id="display-alert-second-minutes" type="number" min="1" max="180" step="1" value="10" inputmode="numeric">
+                                </label>
+                                <label class="setting-field">Warning color
+                                    <input id="display-alert-second-color" type="color" value="#ff5252" maxlength="7">
+                                </label>
+                            </div>
+                            <label class="setting-field">Apply warnings during
+                                <select id="display-alert-scope">
+                                    <option value="classes">Class periods only</option>
+                                    <option value="all">All scheduled blocks (including lunch and Den)</option>
+                                </select>
+                            </label>
+                            <div class="alert-preview" id="alert-preview" aria-label="Countdown color preview">
+                                <div><span id="alert-normal-preview">20:00</span><small>Normal</small></div>
+                                <div><span id="alert-first-preview">15:00</span><small>First warning</small></div>
+                                <div><span id="alert-second-preview">10:00</span><small>Second warning</small></div>
+                            </div>
+                            <p class="settings-note">The first warning must be earlier (more minutes remaining) than the second. Colors reset at the next period. On older browsers, enter a six-digit hex color.</p>
+                        </div>
+                    </div>
+                    <button id="reset-display" type="button">Restore default appearance</button>
+                </div>
+                <section class="settings-section">
+                    <h3>Testing and maintenance</h3>
+                    <div class="maintenance-buttons">
+                        <button id="preview-toggle" type="button">Open Simulation Mode</button>
+                        <button id="fullscreen-toggle" type="button">Enter full screen</button>
+                        <button id="reset-settings" class="danger-button" type="button">Reset all settings</button>
+                    </div>
+                    <p id="fullscreen-note" class="settings-note" hidden></p>
+                </section>
+                <p id="settings-error" role="alert" class="settings-error" hidden></p>
+                <footer class="modal-footer">
+                    <button id="cancel-settings" type="button">Cancel</button>
+                    <button class="primary-button" id="save-settings" type="submit">Save Settings</button>
+                </footer>
+            </form>
+        </section>
+    </div>
+
+    <div id="preview-overlay" class="modal-overlay" hidden>
+    <div id="preview-panel" class="modal-panel"
          role="dialog"
          aria-modal="true"
-         aria-labelledby="preview-title"
-         hidden>
+         aria-labelledby="preview-title">
 
         <h3 id="preview-title">
             Simulation Mode
@@ -318,11 +436,13 @@
 
     </div>
 
+    </div>
+
     <!-- ========================================
          LOAD CLOCK ENGINE
     ========================================= -->
 
-    <script src="clock.bundle.js"></script>
+    <script src="clock.bundle.js?v=152"></script>
 
 </body>
 
