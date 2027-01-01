@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "classroom-clock-158";
+const CACHE_NAME = "classroom-clock-159";
 
 const FILES_TO_CACHE = [
     "./",
@@ -8,8 +8,7 @@ const FILES_TO_CACHE = [
     "./legacy.css?v=152",
     "./clock.bundle.js?v=154",
     "./manifest.webmanifest?v=152",
-    "./updates.js?v=158",
-    "./diagnostics.js?v=158"
+    "./updates.js?v=159"
 ];
 
 // Download files for offline operation.
